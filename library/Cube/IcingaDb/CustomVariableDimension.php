@@ -126,9 +126,18 @@ class CustomVariableDimension implements Dimension
     {
         /** @var IcingaDbCube $cube */
         $innerQuery = $cube->innerQuery();
-        $sourceTable = $this->getSourceName() ?? $innerQuery->getModel()->getTableName();
+        if ($this->getSourceName() === null) {
+            $sourceTable = $innerQuery->getModel()->getTableAlias();
+            $targetPath = $sourceTable . '.vars';
+        } else {
+            $sourceTable = $this->getSourceName();
+            $targetPath = $innerQuery->getResolver()->qualifyPath(
+                $this->getSourceName() . '.vars',
+                $innerQuery->getModel()->getTableAlias()
+            );
+        }
 
-        $subQuery = $innerQuery->createSubQuery(new CustomvarFlat(), $sourceTable . '.vars');
+        $subQuery = $innerQuery->createSubQuery(new CustomvarFlat(), $targetPath);
         $subQuery->getSelectBase()->resetWhere(); // The link to the outer query is the ON condition
         $subQuery->columns(['flatvalue', 'object_id' => $sourceTable . '.id']);
         $subQuery->filter(Filter::like('flatname', $this->getVarName()));
